@@ -16,3 +16,19 @@
 
 #### Exposing RabbitMQ cluster for dev purposes
 expose-service.yaml contains a resource for making rabbitmq available to devs working outside of the cluster.  This shouldn't be used in test or production.
+
+#### Redeploying the dev broker
+
+With the RabbitMQ Cluster Operator and Prometheus Operator CRDs installed in
+dev, run `./rabbitmq/deployment/deploy-dev.sh` from the repository root. The
+script creates the broker namespace if needed, then applies the dev overlay
+using the dev context for both commands.
+
+Check that the broker comes up and that the service has an endpoint:
+
+```sh
+kubectl --context do-sfo2-dev-k8s-treetracker -n rabbitmq-cluster \
+  wait --for=condition=ClusterAvailable rabbitmqcluster/rabbitmqcluster-main --timeout=5m
+kubectl --context do-sfo2-dev-k8s-treetracker -n rabbitmq-cluster \
+  get endpoints rabbitmqcluster-main
+```

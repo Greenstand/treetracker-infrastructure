@@ -20,3 +20,13 @@ spec:
             operator: In
             values:
             - cloud-services-node-pool
+  override:
+    statefulSet:
+      spec:
+        template:
+          spec:
+            containers:
+            - name: rabbitmq
+              env:
+              - name: ERL_MAX_PORTS
+                value: "65536"

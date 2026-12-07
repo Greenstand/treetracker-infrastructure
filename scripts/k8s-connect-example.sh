@@ -1,4 +1,3 @@
 #!/bin/bash
-doctl auth init
-doctl kubernetes cluster kubeconfig save test-k8s-treetracker
 
+exec bash "$(dirname -- "${BASH_SOURCE[0]}")/doctl_setup.sh" test-k8s-treetracker

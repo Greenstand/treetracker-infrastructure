@@ -15,4 +15,8 @@
     1. ./deploy-dev.sh (for instance)
 
 #### Exposing RabbitMQ cluster for dev purposes
+
+Run `sh rabbitmq/expose/expose-service.sh` from the repository root. The script
+uses the `do-sfo2-dev-k8s-treetracker` context.
+
 expose-service.yaml contains a resource for making rabbitmq available to devs working outside of the cluster.  This shouldn't be used in test or production.

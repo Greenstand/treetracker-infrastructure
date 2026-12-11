@@ -1,7 +1,8 @@
-from datetime import datetime
+import argparse
 from typing import List
 
 from kubernetes import client, config
+from kubernetes.config.config_exception import ConfigException
 
 
 def _format_print(name: str, namespace: str, latest_state_change_str: str, images: List[str]):
@@ -9,10 +10,15 @@ def _format_print(name: str, namespace: str, latest_state_change_str: str, image
 
 
 def main():
+    parser = argparse.ArgumentParser(description="List deployments and their images.")
+    parser.add_argument("--context", help="Kubeconfig context to query")
+    args = parser.parse_args()
+
     try:
-        config.load_kube_config()
-    except:
-        # load_kube_config throws if there is no config, but does not document what it throws, so I can't rely on any particular type here
+        config.load_kube_config(context=args.context)
+    except ConfigException as error:
+        if args.context is not None:
+            parser.error(str(error))
         config.load_incluster_config()
 
     v1 = client.AppsV1Api()
@@ -26,12 +32,19 @@ def main():
     for deployment in ret.items:
         images = [
             container.image for container in deployment.spec.template.spec.containers]
-        latest_state_change: datetime = max(
-            [condition.last_update_time for condition in deployment.status.conditions])
+        conditions = deployment.status.conditions if deployment.status is not None else None
+        timestamps = (
+            condition.last_update_time
+            for condition in conditions or []
+            if condition.last_update_time is not None
+        )
+        latest_state_change = max(timestamps, default=None)
         name = deployment.metadata.name
         namespace = deployment.metadata.namespace
-        latest_state_change_str = latest_state_change.strftime(
-            "%Y-%m-%d %H:%M")
+        latest_state_change_str = (
+            latest_state_change.strftime("%Y-%m-%d %H:%M")
+            if latest_state_change is not None else "-"
+        )
         _format_print(name, namespace, latest_state_change_str, images)
 
 

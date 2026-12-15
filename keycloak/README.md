@@ -17,10 +17,15 @@ ansible-galaxy collection install community.kubernetes
 
 ## Usage
 
+Run this from the repository root.
+
 ```bash
-chmod +x deploy.sh
-./deploy.sh
+./keycloak/deploy.sh
 ```
+
+Choose an environment and press Enter at the confirmation prompt. The script
+checks that the active Kubernetes context matches the environment before it
+runs Ansible.
 
 
 # Troubleshooting

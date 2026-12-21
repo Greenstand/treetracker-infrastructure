@@ -1,0 +1,84 @@
+# Local (k3d) Helm values for Airflow. Used by the `airflow` step of treetracker/k3s/up.sh,
+# NOT by the Ansible playbook (dev / test / prod do not read this file).
+#
+# Same chart (airflow-stable/airflow 8.5.2) and same settings as the playbook
+# (roles/airflow/tasks/main.yml, `release_values`). Only what cannot work on a laptop differs:
+#  - database: the Postgres of the local stack, with the dev/prod layout
+#    (db `treetracker`, schema `airflow`, role `s_airflow`; created by local/database.sql)
+#  - base URL: the local gateway, http://localhost:8088/airflow/
+#  - DAG branch: `main` (same as development)
+#  - no DigitalOcean node-affinity
+#  - no `resources`: the dev/prod requests reserve 4.5Gi of memory, too much for a laptop node
+#    (real use on dev is about 3Gi)
+#  - SealedSecrets -> plain local Secrets with the same names and keys (local/secrets.yaml)
+#  - no pgbouncer: the one of this chart (1.15, `auth_type = md5`) cannot log in to the local Postgres 15,
+#    which asks for SCRAM passwords. Airflow connects straight to Postgres.
+#
+# This file is a copy: when `release_values` changes in the playbook, change it here too.
+postgresql:
+  enabled: false
+externalDatabase:
+  type: postgres
+  host: postgres.data.svc.cluster.local
+  port: 5432
+  database: treetracker
+  user: s_airflow
+  passwordSecret: "airflow-database-connection"
+  passwordSecretKey: "database-password"
+  properties: ""
+pgbouncer:
+  enabled: false
+airflow:
+  config:
+    AIRFLOW__WEBSERVER__ENABLE_PROXY_FIX: "True"
+    # How often (in seconds) to scan the DAGs directory for new files
+    AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "60"
+    AIRFLOW__WEBSERVER__BASE_URL: "http://localhost:8088/airflow"
+  extraPipPackages:
+    - "flask-bcrypt~=0.7.1"
+  users:
+    - username: admin
+      password: ${ADMIN_PASSWORD}
+      role: Admin
+      email: admin@greenstand.org
+      firstName: admin
+      lastName: admin
+    - username: user
+      password: ${USER_PASSWORD}
+      role: User
+      email: user@greenstand.org
+      firstName: user
+      lastName: user
+    - username: viewer
+      password: ${VIEWER_PASSWORD}
+      role: Viewer
+      email: viewer@greenstand.org
+      firstName: viewer
+      lastName: viewer
+  usersTemplates:
+    ADMIN_PASSWORD:
+      kind: secret
+      name: airflow-admin-credentials
+      key: password
+    USER_PASSWORD:
+      kind: secret
+      name: airflow-user-credentials
+      key: password
+    VIEWER_PASSWORD:
+      kind: secret
+      name: airflow-viewer-credentials
+      key: password
+dags:
+  gitSync:
+    enabled: true
+    repo: "https://github.com/Greenstand/treetracker-airflow-dags.git"
+    branch: "main"
+    revision: "HEAD"
+    # How often (in seconds) the side car will sync files from dag git repo
+    syncWait: "60"
+redis:
+  # same image as dev/prod (see the comment in roles/airflow/tasks/main.yml)
+  image:
+    registry: docker.io
+    repository: bitnamilegacy/redis
+    tag: "5.0.14"

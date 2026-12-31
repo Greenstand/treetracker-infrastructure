@@ -1,5 +1,17 @@
 ### Getting logged into the cluster
 
+### Inspecting RabbitMQ resources
+
+To list the resources associated with the RabbitMQ broker, run the following
+from the repository root. The script filters resources in the
+`rabbitmq-cluster` namespace for the deployed `rabbitmqcluster-main` broker.
+
+```sh
+sh rabbitmq/scripts/get-all.sh --context do-sfo2-dev-k8s-treetracker
+```
+
+Omit the context flag to query the current Kubernetes context.
+
 ### How install into kubernetes cluster
 
 #### Install tools
